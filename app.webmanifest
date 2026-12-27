@@ -1,0 +1,16 @@
+{
+  "name": "Realview",
+  "short_name": "Realview",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e100e",
+  "theme_color": "#0e100e",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2224%22%20fill%3D%22%23bffa67%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23111510%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M18%2038V26Q18%2020%2024%2020H37%20M63%2020H76Q82%2020%2082%2026V38%20M82%2062V74Q82%2080%2076%2080H63%20M37%2080H24Q18%2080%2018%2074V62%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2217%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2256%22%20cy%3D%2244%22%20r%3D%225%22%20fill%3D%22%23111510%22%2F%3E%3C%2Fsvg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
