@@ -6,7 +6,71 @@ on:
 permissions:
   contents: write
 jobs:
+  camera-test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test recording and playback using a simulated camera
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet selenium
+          .venv/bin/python - <<'PY'
+          import http.server, threading, time, tempfile, pathlib
+          from selenium import webdriver
+          from selenium.webdriver.support.ui import WebDriverWait
+          server=http.server.ThreadingHTTPServer(('127.0.0.1',0),http.server.SimpleHTTPRequestHandler)
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          opts=webdriver.ChromeOptions()
+          downloads=tempfile.mkdtemp()
+          opts.add_experimental_option('prefs',{'download.default_directory':downloads})
+          for flag in ['--headless=new','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']:
+              opts.add_argument(flag)
+          with webdriver.Chrome(options=opts) as driver:
+              wait=WebDriverWait(driver,15)
+              el=lambda i:driver.find_element('id',i)
+              js=driver.execute_script
+              driver.get('http://127.0.0.1:%s/'%server.server_port)
+              for w,h in [(360,740),(390,844),(844,390),(1280,800)]:
+                  driver.execute_cdp_cmd('Emulation.setDeviceMetricsOverride',dict(width=w,height=h,deviceScaleFactor=1,mobile=True))
+                  assert js('return document.documentElement.scrollWidth<=innerWidth && document.getElementById("start").getBoundingClientRect().bottom<=innerHeight')
+              driver.execute_cdp_cmd('Emulation.setDeviceMetricsOverride',dict(width=390,height=844,deviceScaleFactor=1,mobile=True))
+              el('start').click()
+              wait.until(lambda d:js('return document.getElementById("live").videoWidth>0'))
+              assert el('live').value_of_css_property('transform')=='none'
+              el('gridBtn').click()
+              assert el('lines').is_displayed()
+              el('mic').click()
+              assert el('micText').text=='Mic off'
+              el('mic').click()
+              el('delay').click()
+              el('record').click()
+              wait.until(lambda d:el('count').is_displayed())
+              el('record').click()
+              assert not el('count').is_displayed()
+              el('record').click()
+              wait.until(lambda d:el('record').get_attribute('aria-label')=='Stop recording')
+              assert js('return rec.stream===document.getElementById("live").srcObject')
+              assert el('live').value_of_css_property('transform')=='none'
+              time.sleep(2)
+              el('record').click()
+              wait.until(lambda d:el('save').is_displayed())
+              wait.until(lambda d:js('return document.getElementById("player").videoWidth>0'))
+              assert el('player').value_of_css_property('transform')=='none'
+              el('save').click()
+              wait.until(lambda d:any(x.stat().st_size>100 for x in pathlib.Path(downloads).glob('Realview-*') if x.suffix in ('.webm','.mp4')))
+              el('again').click()
+              wait.until(lambda d:el('record').is_displayed())
+              el('closeCam').click()
+              assert el('start').is_displayed()
+              print('Camera preview, grid, sound, countdown, cancellation, recording, playback, download and retake passed.')
+          PY
   package:
+    needs: camera-test
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -23,7 +87,7 @@ jobs:
           mkdir -p assets classes dex res/drawable
           cp index.html app.webmanifest assets/
           cat > AndroidManifest.xml <<'XML'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.hkoryy01.realview" android:versionCode="1" android:versionName="1.0">
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.hkoryy01.realview" android:versionCode="2" android:versionName="1.1">
           <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
           <uses-permission android:name="android.permission.CAMERA"/>
           <uses-permission android:name="android.permission.RECORD_AUDIO"/>
@@ -36,24 +100,25 @@ jobs:
           XML
           cat > res/drawable/logo.xml <<'XML'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="100" android:viewportHeight="100">
-          <path android:fillColor="#BFFA67" android:pathData="M0,0H100V100H0Z"/>
-          <path android:strokeColor="#111510" android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M20,38V22H37 M63,22H80V38 M80,62V78H63 M37,78H20V62 M50,34a16,16 0,1 1,-0.01,0"/></vector>
+          <path android:fillColor="#6D1A2A" android:pathData="M0,0H100V100H0Z"/>
+          <path android:strokeColor="#F7F1EA" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M30 74V26H53C78 26 78 57 53 57H30M50 57L70 74"/><path android:fillColor="#C8A165" android:pathData="M59 41A7 7 0 1 1 45 41A7 7 0 1 1 59 41"/></vector>
           XML
           cat > bridge.js <<'JS'
           $('install').removeAttribute('onclick');
           $('install').style.display='none';
+          $('again').addEventListener('click',()=>{if(!unsaved)$('save').textContent='Save video'});
           $('save').onclick=async e=>{
-            e.preventDefault();if(window.saving)return;
+            e.preventDefault();if(window.saving||!unsaved)return;
             window.saving=true;const clip=file;$('again').disabled=true;
             try{
-              if(!Android.begin(clip.type))throw Error();
+              $('save').textContent='Saving…';if(!Android.begin(clip.type))throw Error();
               for(let i=0;i<clip.size;i+=262144){
                 note.textContent='Saving '+Math.floor(i*100/clip.size)+'%';
                 const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(clip.slice(i,i+262144))});
                 if(!Android.append(data))throw Error();
               }
-              if(!Android.finish())throw Error();unsaved=false;note.textContent='Saved in Movies / Realview';
-            }catch(err){Android.cancel();note.textContent='Could not save. Check free space and try again.'}
+              if(!Android.finish())throw Error();unsaved=false;$('save').textContent='Saved ✓';note.textContent='Saved in Movies / Realview';
+            }catch(err){Android.cancel();$('save').textContent='Retry save';note.textContent='Could not save. Check free space and try again.'}
             finally{window.saving=false;$('again').disabled=false}
           };
           JS
@@ -79,7 +144,7 @@ jobs:
             static final String CAM="android.permission.CAMERA", MIC="android.permission.RECORD_AUDIO";
             WebView web; PermissionRequest pending; final Saver saver=new Saver();
             public void onCreate(Bundle b){
-              super.onCreate(b);web=new WebView(this);setContentView(web);web.setBackgroundColor(0xff101110);
+              super.onCreate(b);getWindow().setStatusBarColor(0xff4a0f1a);getWindow().setNavigationBarColor(0xff4a0f1a);web=new WebView(this);setContentView(web);web.setBackgroundColor(0xfff7f1ea);
               web.setOnApplyWindowInsetsListener((v,w)->{v.setPadding(w.getSystemWindowInsetLeft(),w.getSystemWindowInsetTop(),w.getSystemWindowInsetRight(),w.getSystemWindowInsetBottom());return w;});
               WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMediaPlaybackRequiresUserGesture(false);
               web.addJavascriptInterface(saver,"Android");
@@ -139,4 +204,4 @@ jobs:
       - name: Publish signed APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create v1.0.0 Realview.apk Realview.apk.sha256 --target "$GITHUB_SHA" --title 'Realview 1.0' --notes 'Android 10 or newer. Offline camera with unmirrored preview and recording. Save clips to Movies/Realview. Signed with a build-specific key. Future upgrades may require uninstalling this version.'
+        run: gh release create v1.1.0 Realview.apk Realview.apk.sha256 --target "$GITHUB_SHA" --title 'Realview 1.1' --notes 'Android 10 or newer. Save any unfinished recordings and uninstall version 1.0 before installing because the signing certificate changed. New burgundy interface, R lens icon, framing grid, countdown timer and reduced motion support. Offline camera with unmirrored preview and recording. Save clips to Movies/Realview. Signed with a build-specific key. Future upgrades may require uninstalling this version.'
