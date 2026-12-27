@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0e100e"><title>Realview</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2224%22%20fill%3D%22%23bffa67%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23111510%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M18%2038V26Q18%2020%2024%2020H37%20M63%2020H76Q82%2020%2082%2026V38%20M82%2062V74Q82%2080%2076%2080H63%20M37%2080H24Q18%2080%2018%2074V62%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2217%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2256%22%20cy%3D%2244%22%20r%3D%225%22%20fill%3D%22%23111510%22%2F%3E%3C%2Fsvg%3E"><link rel="manifest" href="app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e100e;color:white;font:16px system-ui,sans-serif;color-scheme:dark}main{max-width:1060px;margin:auto;height:100vh;height:100dvh;min-height:470px;padding:max(14px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}header,footer,button,a,strong{display:flex;justify-content:center;align-items:center;gap:10px}header{justify-content:space-between}strong{font-size:24px;letter-spacing:-1px}button,a{border:0;border-radius:40px;height:46px;background:#272a26;color:white;font:600 15px system-ui;padding:0 17px;cursor:pointer;text-decoration:none}button:active{opacity:.7}button:disabled{opacity:.45}.primary{background:#bffa67;color:#12170e;height:54px;padding:0 24px;font-size:16px}section{flex:1;position:relative;background:radial-gradient(ellipse at 50% 42%,#293528,#171b16 60%,#141614);border:1px solid #31372f;border-radius:26px;overflow:hidden}video,#gate{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:none}video{background:black}#gate{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:18px}#gate img{border-radius:25%;box-shadow:0 0 88px #adff5f29}h1{margin:20px 0 0;font-size:clamp(25px,5vw,40px);letter-spacing:-1.2px}p{margin:10px auto 24px;color:#c8cfc5;max-width:330px;line-height:1.5}.corners{position:absolute;inset:22px;pointer-events:none;background:linear-gradient(#a3b19d 0 0) left top,linear-gradient(#a3b19d 0 0) right top,linear-gradient(#a3b19d 0 0) left bottom,linear-gradient(#a3b19d 0 0) right bottom;background-size:23px 2px;background-repeat:no-repeat;opacity:.5}.corners:after{content:'';position:absolute;inset:0;background:inherit;background-size:2px 23px}small{text-align:center;color:#b5beb2;font-size:14px}footer{gap:12px;flex-wrap:wrap}#record{border:3px solid white;padding:5px;width:74px;height:74px;background:transparent}#record:before{content:'';background:#ff5149;border-radius:50%;width:100%;height:100%}#record.running:before{width:28px;height:28px;border-radius:6px}#controls{gap:clamp(16px,6vw,50px)}#controls button:not(#record){width:80px;padding:0}#timer{position:absolute;top:15px;left:50%;transform:translateX(-50%);background:#111c;padding:6px 14px;border-radius:20px;font-variant-numeric:tabular-nums}#timer.active{background:#b72222}dialog{background:#20251e;border:1px solid #444b41;border-radius:22px;padding:24px;width:min(90%,400px)}dialog::backdrop{background:#000b}dialog h2{margin:0}#review>*{padding:0 14px}[hidden]{display:none!important}
+@media(max-height:505px) and (orientation:landscape){main{display:grid;grid-template-columns:1fr 120px;grid-template-rows:45px 1fr auto;min-height:300px;gap:6px;padding:6px 12px}header{grid-column:1/3}section{grid-row:2/4}footer,#controls{flex-direction:column;gap:8px}#gate img,.corners{display:none}h1{margin:0;font-size:24px}p{margin:6px auto}}
+</style></head><body><main><header><strong><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2224%22%20fill%3D%22%23bffa67%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23111510%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M18%2038V26Q18%2020%2024%2020H37%20M63%2020H76Q82%2020%2082%2026V38%20M82%2062V74Q82%2080%2076%2080H63%20M37%2080H24Q18%2080%2018%2074V62%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2217%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2256%22%20cy%3D%2244%22%20r%3D%225%22%20fill%3D%22%23111510%22%2F%3E%3C%2Fsvg%3E" width="34" alt="">Realview</strong><button id="install">Install app</button></header>
+<section><video id="live" muted autoplay playsinline hidden></video><video id="player" controls playsinline hidden></video><div id="timer" hidden>00:00</div><div id="gate"><div class="corners"></div><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2224%22%20fill%3D%22%23bffa67%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23111510%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M18%2038V26Q18%2020%2024%2020H37%20M63%2020H76Q82%2020%2082%2026V38%20M82%2062V74Q82%2080%2076%2080H63%20M37%2080H24Q18%2080%2018%2074V62%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2217%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2256%22%20cy%3D%2244%22%20r%3D%225%22%20fill%3D%22%23111510%22%2F%3E%3C%2Fsvg%3E" width="76" alt=""><h1>Unmirrored camera</h1><p id="msg" role="status">See the same view before, during and after recording.</p><button class="primary" id="start"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-4v12l-6-4"/></svg>Open camera</button></div></section>
+<small id="note" role="status">Your videos stay on this device.</small><footer id="controls" hidden><button id="mic">Mic on</button><button id="record" aria-label="Record video"></button><button id="closeCam">Close</button></footer><footer id="review" hidden><button id="again">Retake</button><a class="primary" id="save">Save video</a><button id="share" hidden>Share</button></footer></main>
+<dialog id="help"><h2>Install Realview</h2><p><b>Android</b><br>In Chrome, tap ⋮ → Add to Home screen → Install.</p><p><b>iPhone</b><br>In Safari, tap Share → Add to Home Screen → Add.</p><form method="dialog"><button class="primary">Done</button></form></dialog>
+<script>
+const $=id=>document.getElementById(id),live=$('live'),player=$('player'),record=$('record'),mic=$('mic'),note=$('note');
+let stream,rec,ticker,file,promptEvent,unsaved=false;
+function mode(state){
+ for(const id of ['gate','live','timer','controls','review','player'])$(id).hidden=!({idle:['gate'],camera:['live','timer','controls'],review:['review','player']}[state].includes(id));
+ $('install').hidden=state!=='idle'||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+}
+function release(){stream?.getTracks().forEach(t=>t.stop());stream=null;live.srcObject=null}
+function idle(message){release();mode('idle');$('msg').textContent=message;note.textContent='Your videos stay on this device.'}
+function sound(){const t=stream.getAudioTracks()[0];mic.disabled=!t;mic.textContent=t?.enabled?'Mic on':'Mic off'}
+mic.onclick=()=>{const t=stream.getAudioTracks()[0];t.enabled=!t.enabled;sound()};
+async function openCamera(){
+ $('start').disabled=true;
+ try{
+ if(!navigator.mediaDevices?.getUserMedia)return idle('Open the secure Realview link in Chrome or Safari.');
+ const video={facingMode:{ideal:'user'},width:{ideal:1920},height:{ideal:1080}};
+ try{stream=await navigator.mediaDevices.getUserMedia({video,audio:true})}
+ catch(e){if(!['NotFoundError','NotAllowedError','NotReadableError'].includes(e.name))throw e;stream=await navigator.mediaDevices.getUserMedia({video,audio:false})}
+ live.srcObject=stream;live.muted=true;mode('camera');await live.play();
+ stream.getVideoTracks()[0].onended=()=>{if(rec)stopRecording();else idle('Camera disconnected. Please try again.')};
+ $('timer').textContent='00:00';sound();record.disabled=!window.MediaRecorder;
+ note.textContent=record.disabled?'Recording unavailable. Try an updated browser.':mic.disabled?'Microphone unavailable. Video only.':'Unmirrored • Ready to record';
+ }catch(e){idle(e.name==='NotAllowedError'?'Allow camera access in your browser settings, then try again.':'Camera unavailable. Close other camera apps and try again.')}
+ finally{$('start').disabled=false}
+}
+$('start').onclick=openCamera;$('closeCam').onclick=()=>idle('See the same view before, during and after recording.');
+function stopRecording(){if(rec?.state==='recording'){record.disabled=true;rec.stop()}}
+record.onclick=()=>{
+ if(rec)return stopRecording();
+ const chunks=[];let failed=false;
+ try{
+ const type=['video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported?.(t));
+ rec=new MediaRecorder(stream,type?{mimeType:type}:{});
+ rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ rec.onerror=()=>{failed=true;stopRecording()};
+ rec.onstop=()=>{
+ clearInterval(ticker);release();record.disabled=false;$('closeCam').disabled=false;record.className='';record.setAttribute('aria-label','Record video');$('timer').className='';
+ const mime=chunks[0]?.type||rec.mimeType||'video/webm';rec=null;
+ if(!chunks.length)return idle('No video captured. Please try a longer recording.');
+ file=new File(chunks,['Realview-'+Date.now()+(mime.includes('mp4')?'.mp4':'.webm')],{type:mime.split(';')[0]});
+ $('save').href=player.src=URL.createObjectURL(file);$('save').download=file.name;unsaved=true;mode('review');
+ $('share').hidden=!navigator.canShare?.({files:[file]});note.textContent=failed?'Recording interrupted. Please check this clip.':'Review your clip and save it before leaving.';
+ };
+ rec.start(1000);const start=performance.now();ticker=setInterval(()=>{const s=Math.floor((performance.now()-start)/1000);$('timer').textContent=[Math.floor(s/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')},250);
+ record.className='running';record.setAttribute('aria-label','Stop recording');$('timer').className='active';$('closeCam').disabled=true;note.textContent='Recording • Unmirrored';
+ }catch{rec=null;note.textContent='Recording failed. Please try another browser.'}
+};
+$('save').onclick=()=>{unsaved=false;note.textContent='Check your downloads for the video.'};
+$('share').onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')note.textContent='Sharing unavailable. Use Save video.'}};
+$('again').onclick=()=>{if(unsaved&&!confirm('Discard this unsaved video?'))return;player.pause();URL.revokeObjectURL(player.src);player.removeAttribute('src');player.load();$('save').removeAttribute('href');file=null;unsaved=false;mode('idle');openCamera()};
+window.addEventListener('beforeunload',e=>{if(unsaved||rec){e.preventDefault();e.returnValue=''}});
+window.addEventListener('pagehide',()=>{if(rec)stopRecording();else if(stream)idle('Open the camera to continue.')});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e});
+$('install').onclick=async()=>{if(!promptEvent)return $('help').showModal();await promptEvent.prompt();promptEvent=null};
+mode('idle');
+</script></body></html>
