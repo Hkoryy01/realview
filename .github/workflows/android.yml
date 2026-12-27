@@ -1,0 +1,142 @@
+name: Realview Android
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/android.yml']
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Package offline Android app
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          if [ ! -f "$JAR" ] || ! command -v aapt2; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'; fi
+          mkdir -p assets classes dex res/drawable
+          cp index.html app.webmanifest assets/
+          cat > AndroidManifest.xml <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.hkoryy01.realview" android:versionCode="1" android:versionName="1.0">
+          <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+          <uses-permission android:name="android.permission.CAMERA"/>
+          <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+          <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+          <uses-feature android:name="android.hardware.camera" android:required="false"/>
+          <uses-feature android:name="android.hardware.camera.front" android:required="true"/>
+          <application android:label="Realview" android:icon="@drawable/logo" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
+          <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+          </application></manifest>
+          XML
+          cat > res/drawable/logo.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="100" android:viewportHeight="100">
+          <path android:fillColor="#BFFA67" android:pathData="M0,0H100V100H0Z"/>
+          <path android:strokeColor="#111510" android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M20,38V22H37 M63,22H80V38 M80,62V78H63 M37,78H20V62 M50,34a16,16 0,1 1,-0.01,0"/></vector>
+          XML
+          cat > bridge.js <<'JS'
+          $('install').removeAttribute('onclick');
+          $('install').style.display='none';
+          $('save').onclick=async e=>{
+            e.preventDefault();if(window.saving)return;
+            window.saving=true;const clip=file;$('again').disabled=true;
+            try{
+              if(!Android.begin(clip.type))throw Error();
+              for(let i=0;i<clip.size;i+=262144){
+                note.textContent='Saving '+Math.floor(i*100/clip.size)+'%';
+                const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(clip.slice(i,i+262144))});
+                if(!Android.append(data))throw Error();
+              }
+              if(!Android.finish())throw Error();unsaved=false;note.textContent='Saved in Movies / Realview';
+            }catch(err){Android.cancel();note.textContent='Could not save. Check free space and try again.'}
+            finally{window.saving=false;$('again').disabled=false}
+          };
+          JS
+          python3 - <<'PY'
+          from pathlib import Path
+          f=Path('assets/index.html')
+          page=f.read_text()
+          assert page.count('</script>')==1 and 'new MediaRecorder(stream' in page
+          f.write_text(page.replace('</script>',Path('bridge.js').read_text()+'</script>'))
+          PY
+          cat > MainActivity.java <<'JAVA'
+          package io.github.hkoryy01.realview;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.*;
+          import android.content.*;
+          import android.net.Uri;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import java.io.*;
+          public class MainActivity extends Activity {
+            static final String HOST="appassets.androidplatform.net";
+            static final String CAM="android.permission.CAMERA", MIC="android.permission.RECORD_AUDIO";
+            WebView web; PermissionRequest pending; final Saver saver=new Saver();
+            public void onCreate(Bundle b){
+              super.onCreate(b);web=new WebView(this);setContentView(web);web.setBackgroundColor(0xff101110);
+              web.setOnApplyWindowInsetsListener((v,w)->{v.setPadding(w.getSystemWindowInsetLeft(),w.getSystemWindowInsetTop(),w.getSystemWindowInsetRight(),w.getSystemWindowInsetBottom());return w;});
+              WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMediaPlaybackRequiresUserGesture(false);
+              web.addJavascriptInterface(saver,"Android");
+              web.setWebViewClient(new WebViewClient(){
+                public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
+                public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
+                  Uri u=r.getUrl();String path=u.getPath();
+                  if(HOST.equals(u.getHost()) && "https".equals(u.getScheme()) && ("/index.html".equals(path)||"/app.webmanifest".equals(path)))try{
+                    return new WebResourceResponse(path.endsWith("html")?"text/html":"application/manifest+json","UTF-8",getAssets().open(path.substring(1)));
+                  }catch(IOException ignored){}
+                  return new WebResourceResponse("text/plain","UTF-8",null);
+                }
+              });
+              web.setWebChromeClient(new WebChromeClient(){
+                public void onPermissionRequest(PermissionRequest r){
+                  if(!HOST.equals(r.getOrigin().getHost())||pending!=null){r.deny();return;}
+                  pending=r;boolean audio=java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE);
+                  if(checkSelfPermission(CAM)!=0||(audio&&checkSelfPermission(MIC)!=0))requestPermissions(audio?new String[]{CAM,MIC}:new String[]{CAM},42);else answer();
+                }
+                public void onPermissionRequestCanceled(PermissionRequest r){if(pending==r)pending=null;}
+              });
+              web.loadUrl("https://"+HOST+"/index.html");
+            }
+            void answer(){PermissionRequest r=pending;pending=null;if(r==null)return;
+              for(String a:r.getResources())if(!(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(a)&&checkSelfPermission(CAM)==0||PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(a)&&checkSelfPermission(MIC)==0)){r.deny();return;}
+              r.grant(r.getResources());}
+            public void onRequestPermissionsResult(int n,String[] p,int[] g){super.onRequestPermissionsResult(n,p,g);if(n==42)answer();}
+            protected void onPause(){web.evaluateJavascript("if(typeof rec!=='undefined' && rec) stopRecording()",null);web.onPause();super.onPause();}
+            protected void onResume(){super.onResume();web.onResume();}
+            protected void onDestroy(){web.destroy();saver.cancel();super.onDestroy();}
+            public class Saver {
+              Uri uri;OutputStream out;
+              @JavascriptInterface public synchronized boolean begin(String type){
+                cancel();try{boolean mp4="video/mp4".equals(type);ContentValues cv=new ContentValues();
+                  cv.put("_display_name","Realview-"+System.currentTimeMillis()+(mp4?".mp4":".webm"));cv.put("mime_type",mp4?"video/mp4":"video/webm");cv.put("relative_path","Movies/Realview");cv.put("is_pending",1);
+                  uri=getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,cv);out=getContentResolver().openOutputStream(uri);return out!=null;
+                }catch(Exception e){cancel();return false;}}
+              @JavascriptInterface public synchronized boolean append(String data){try{out.write(Base64.decode(data,0));return true;}catch(Exception e){cancel();return false;}}
+              @JavascriptInterface public synchronized boolean finish(){try{out.close();out=null;ContentValues cv=new ContentValues();cv.put("is_pending",0);if(getContentResolver().update(uri,cv,null,null)!=1)throw new IOException();uri=null;return true;}catch(Exception e){cancel();return false;}}
+              @JavascriptInterface public synchronized void cancel(){try{if(out!=null)out.close();}catch(Exception ignored){}try{if(uri!=null)getContentResolver().delete(uri,null,null);}catch(Exception ignored){}uri=null;out=null;}
+            }
+          }
+          JAVA
+          aapt2 compile --dir res -o resources.zip
+          aapt2 link -I "$JAR" --manifest AndroidManifest.xml -A assets -o base.apk resources.zip
+          javac --release 8 -classpath "$JAR" -d classes MainActivity.java
+          d8 --min-api 29 --lib "$JAR" --output dex $(find classes -name '*.class')
+          zip -j base.apk dex/classes.dex
+          zipalign -f 4 base.apk aligned.apk
+          PASS=$(openssl rand -hex 24)
+          export PASS
+          keytool -genkeypair -keystore "$RUNNER_TEMP/realview.p12" -storepass:env PASS -alias realview -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=Realview'
+          apksigner sign --ks "$RUNNER_TEMP/realview.p12" --ks-pass env:PASS --out Realview.apk aligned.apk
+          apksigner verify --verbose Realview.apk
+          aapt dump badging Realview.apk | head -n 16 || true
+          sha256sum Realview.apk > Realview.apk.sha256
+      - name: Publish signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v1.0.0 Realview.apk Realview.apk.sha256 --target "$GITHUB_SHA" --title 'Realview 1.0' --notes 'Android 10 or newer. Offline camera with unmirrored preview and recording. Save clips to Movies/Realview. Signed with a build-specific key. Future upgrades may require uninstalling this version.'
